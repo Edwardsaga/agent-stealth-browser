@@ -1,180 +1,127 @@
-# Agent Stealth Browser 测试网页浏览技能
+---
+name: agent-stealth-browser
+description: Stealth 模式的浏览器自动化 MCP 工具，能够绕过反爬检测（如 Cloudflare、reCAPTCHA 等）。完全兼容 agent-browser API。当需要操作有反爬保护的网站时使用此工具，包括：(1) 访问受保护页面 (2) 自动登录需要验证的网站 (3) 表单填写和提交 (4) 截图和数据提取 (5) 持久化登录状态
+---
 
-## 概述
+# Agent Stealth Browser
 
-此技能演示如何使用 `agent-stealth-browser` MCP 工具浏览和交互任意网页。
+与 agent-browser 兼容的 Stealth 模式浏览器 MCP 工具。
 
-## 前置条件
+## MCP 配置
 
-- 已配置 `agent-stealth-browser` MCP 服务
-- MCP 配置示例:
-  ```json
-  {
-    "mcpServers": {
-      "stealth-browser": {
-        "command": "uvx",
-        "args": ["agent-stealth-browser"]
-      }
+```json
+{
+  "mcpServers": {
+    "stealth-browser": {
+      "command": "uvx",
+      "args": ["agent-stealth-browser"]
     }
   }
-  ```
-
-## 基础浏览流程
-
-### 步骤 1: 导航到目标网页
-
-```
-使用 browser_navigate 工具:
-- url: 目标网页 URL
-- wait_until: "domcontentloaded" (默认) 或 "load" 或 "networkidle"
+}
 ```
 
-### 步骤 2: 获取页面快照
+## 核心工作流
 
+1. 导航: `browser_navigate {"url": "<url>"}`
+2. 快照: `browser_snapshot {}` (返回带 @ref 的元素列表)
+3. 交互: 使用快照中的 @ref 进行操作
+4. 页面变化后重新获取快照
+
+## 工具列表
+
+### 导航
 ```
-使用 browser_snapshot 工具:
-- 返回页面所有可交互元素
-- 元素格式: @e1 button "提交"
-- 记住 @ref 用于后续操作
-```
-
-### 步骤 3: 与元素交互
-
-根据快照中的 @ref 进行操作:
-
-```
-点击: browser_click {"target": "@e1"}
-填写: browser_fill {"target": "@e2", "text": "内容"}
-输入: browser_type {"target": "@e2", "text": "内容", "delay": 50}
-按键: browser_press {"key": "Enter"}
-悬停: browser_hover {"target": "@e3"}
-滚动: browser_scroll {"direction": "down", "amount": 500}
+browser_navigate {"url": "<url>"}           # 导航到 URL
+browser_close {}                            # 关闭浏览器
 ```
 
-### 步骤 4: 获取信息
-
+### 快照 (页面分析)
 ```
-获取元素文本: browser_get {"what": "text", "target": "@e1"}
-获取页面 URL: browser_get {"what": "url"}
-获取页面标题: browser_get {"what": "title"}
-截图: browser_screenshot {"full_page": false}
+browser_snapshot {}                         # 获取可交互元素
+browser_snapshot {"interactive_only": true} # 仅交互元素（默认）
 ```
 
-## 示例任务: 浏览 Example.com
-
-### 对话示例
-
-**用户**: 帮我打开 example.com 并告诉我页面上有什么
-
-**AI 执行流程**:
-
-1. 导航到页面
-   ```
-   browser_navigate: {"url": "https://example.com"}
-   ```
-
-2. 获取快照
-   ```
-   browser_snapshot: {}
-   ```
-   
-3. 分析结果，向用户报告页面内容
-
-**用户**: 点击页面上的 "More information" 链接
-
-**AI 执行流程**:
-
-1. 点击目标元素
-   ```
-   browser_click: {"target": "@e1"}  // 假设 @e1 是目标链接
-   ```
-
-2. 等待页面加载
-   ```
-   browser_wait: {"ms": 2000}
-   ```
-
-3. 获取新页面快照
-   ```
-   browser_snapshot: {}
-   ```
-
-## 示例任务: 表单填写
-
-### 对话示例
-
-**用户**: 帮我在登录页面填写用户名 "test" 和密码 "123456"
-
-**AI 执行流程**:
-
-1. 获取页面快照找到输入框
-   ```
-   browser_snapshot: {}
-   ```
-   
-   假设返回:
-   ```
-   @e1 textbox "用户名" [placeholder="请输入用户名"]
-   @e2 textbox "密码" [type=password]
-   @e3 button "登录"
-   ```
-
-2. 填写表单
-   ```
-   browser_fill: {"target": "@e1", "text": "test"}
-   browser_fill: {"target": "@e2", "text": "123456"}
-   ```
-
-3. 点击提交
-   ```
-   browser_click: {"target": "@e3"}
-   ```
-
-## 示例任务: 保持登录状态
-
-### 保存 Cookies
-
-登录成功后:
+### 交互 (使用快照中的 @ref)
 ```
-browser_cookies_save: {"domain": "example"}
+browser_click {"target": "@e1"}                          # 点击
+browser_fill {"target": "@e2", "text": "内容"}           # 清空并填写
+browser_type {"target": "@e2", "text": "内容"}           # 逐字输入
+browser_press {"key": "Enter"}                           # 按键
+browser_hover {"target": "@e1"}                          # 悬停
+browser_select {"target": "@e1", "value": "选项值"}      # 下拉选择
+browser_scroll {"direction": "down", "amount": 500}      # 滚动
 ```
 
-### 下次恢复登录
-
+### 获取信息
 ```
-browser_navigate: {"url": "https://example.com"}
-browser_cookies_load: {"domain": "example"}
-browser_navigate: {"url": "https://example.com"}  // 刷新应用 cookies
-```
-
-## 常用技巧
-
-### 1. 元素找不到时
-
-- 先滚动页面: `browser_scroll: {"direction": "down", "amount": 500}`
-- 重新获取快照: `browser_snapshot: {}`
-
-### 2. 需要等待加载
-
-- 等待固定时间: `browser_wait: {"ms": 2000}`
-- 等待元素出现: `browser_wait: {"selector": ".success-message"}`
-
-### 3. 执行自定义 JS
-
-```
-browser_eval: {"script": "document.title"}
-browser_eval: {"script": "window.scrollTo(0, document.body.scrollHeight)"}
+browser_get {"what": "text", "target": "@e1"}  # 获取文本
+browser_get {"what": "html", "target": "@e1"}  # 获取 HTML
+browser_get {"what": "value", "target": "@e1"} # 获取输入值
+browser_get {"what": "title"}                  # 获取标题
+browser_get {"what": "url"}                    # 获取 URL
 ```
 
-### 4. 结束使用
+### 截图
+```
+browser_screenshot {}                          # 当前视口截图
+browser_screenshot {"full_page": true}         # 全页面截图
+browser_screenshot {"selector": "@e1"}         # 指定元素截图
+```
+
+### 等待
+```
+browser_wait {"ms": 2000}                      # 等待毫秒
+browser_wait {"selector": ".success"}          # 等待元素出现
+```
+
+### Cookie 持久化
+```
+browser_cookies_save {"domain": "example"}     # 保存登录状态
+browser_cookies_load {"domain": "example"}     # 加载登录状态
+```
+
+### JavaScript
+```
+browser_eval {"script": "document.title"}      # 执行 JS
+```
+
+## 示例: 表单提交
 
 ```
-browser_close: {}
+browser_navigate {"url": "https://example.com/form"}
+browser_snapshot {}
+# 输出: @e1 textbox "Email", @e2 textbox "Password", @e3 button "Submit"
+
+browser_fill {"target": "@e1", "text": "user@example.com"}
+browser_fill {"target": "@e2", "text": "password123"}
+browser_click {"target": "@e3"}
+browser_wait {"ms": 2000}
+browser_snapshot {}  # 检查结果
 ```
 
-## 注意事项
+## 示例: 保存登录状态
 
-1. **Stealth 模式**: 此工具自动启用反检测，适合需要绕过验证的网站
-2. **跨平台**: 自动适配 Windows/macOS/Linux，无需额外配置
-3. **元素引用**: @ref 在每次 snapshot 后会重新生成，操作前应获取最新快照
-4. **Cookie 存储**: 保存在 `~/.agent_stealth_browser/cookies/` 目录
+```
+# 登录成功后保存
+browser_cookies_save {"domain": "mysite"}
+
+# 下次使用时加载
+browser_navigate {"url": "https://mysite.com"}
+browser_cookies_load {"domain": "mysite"}
+browser_navigate {"url": "https://mysite.com"}  # 刷新应用 cookies
+```
+
+## 与 agent-browser 的区别
+
+| 特性 | agent-browser | agent-stealth-browser |
+|------|---------------|----------------------|
+| Stealth 模式 | ❌ | ✅ |
+| 反爬绕过 | ❌ | ✅ |
+| Cookie 持久化 | ❌ | ✅ |
+| API 兼容性 | - | 100% |
+
+## 调试技巧
+
+- 元素找不到: 先滚动 `browser_scroll {"direction": "down"}` 再重新快照
+- 需要等待: 使用 `browser_wait {"ms": 2000}` 或 `browser_wait {"selector": ".element"}`
+- 检查状态: 使用 `browser_screenshot {}` 查看当前页面
