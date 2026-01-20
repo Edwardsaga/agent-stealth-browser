@@ -1,0 +1,38 @@
+{
+  "name": "agent-stealth-browser",
+  "version": "0.1.0",
+  "description": "通用的 AI 浏览器自动化 MCP 工具，让 AI Agent 能够以 Stealth 模式操作任意网站，兼容 agent-browser 接口",
+  "keywords": [
+    "mcp",
+    "browser",
+    "automation",
+    "stealth",
+    "playwright",
+    "ai-agent",
+    "claude",
+    "cursor",
+    "agent-browser"
+  ],
+  "license": "MIT",
+  "author": "AierLab",
+  "bin": {
+    "agent-stealth-browser": "./bin/cli.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node bin/cli.js",
+    "postinstall": "node bin/postinstall.js"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AierLab/agent-stealth-browser"
+  }
+}

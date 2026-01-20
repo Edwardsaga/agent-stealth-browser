@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-stealth-browser"
+version = "0.1.0"
+description = "通用的 AI 浏览器自动化 MCP 工具，让 AI Agent 能够以 Stealth 模式操作任意网站，兼容 agent-browser 接口"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    { name = "AierLab" }
+]
+keywords = [
+    "mcp",
+    "browser",
+    "automation",
+    "stealth",
+    "playwright",
+    "ai-agent",
+    "claude",
+    "cursor",
+    "agent-browser"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Topic :: Internet :: WWW/HTTP :: Browsers",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "mcp>=1.0.0",
+    "playwright>=1.40.0",
+]
+
+[project.optional-dependencies]
+stealth = [
+    "playwright-stealth>=1.0.0",
+]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+]
+
+[project.scripts]
+agent-stealth-browser = "agent_stealth_browser:main"
+
+[project.urls]
+Homepage = "https://github.com/AierLab/agent-stealth-browser"
+Repository = "https://github.com/AierLab/agent-stealth-browser"
+Issues = "https://github.com/AierLab/agent-stealth-browser/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_stealth_browser"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/README.md",
+    "/LICENSE",
+]
