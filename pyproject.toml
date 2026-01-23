@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-stealth-browser"
-version = "0.1.0"
+version = "0.2.0"
 description = "通用的 AI 浏览器自动化 MCP 工具，让 AI Agent 能够以 Stealth 模式操作任意网站，兼容 agent-browser 接口"
 readme = "README.md"
 license = "MIT"

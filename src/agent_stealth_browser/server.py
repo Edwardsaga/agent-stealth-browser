@@ -639,6 +639,22 @@ def get_tools():
             }
         ),
         Tool(
+            name="browser_upload",
+            description="上传文件到指定的文件输入框。会自动执行 set_input_files，通常用于处理隐藏的文件上传控件。",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "target": {"type": "string", "description": "目标 input[type=file] 元素：@ref 或选择器"},
+                    "files": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "要上传的文件绝对路径列表"
+                    }
+                },
+                "required": ["target", "files"]
+            }
+        ),
+        Tool(
             name="browser_close",
             description="关闭浏览器",
             inputSchema={"type": "object", "properties": {}}
@@ -923,6 +939,33 @@ async def call_tool(name: str, arguments: dict):
             await browser_manager.ensure_browser()
             result = await browser_manager.load_cookies(arguments["domain"])
             return [TextContent(type="text", text=result)]
+        
+        # browser_upload
+        elif name == "browser_upload":
+            page = await browser_manager.ensure_browser()
+            target = arguments["target"]
+            files = arguments["files"]
+            
+            # 兼容单个文件路径传参
+            if isinstance(files, str):
+                files = [files]
+            
+            uploaded = False
+            
+            # 1. 通过 @ref
+            if target.startswith('@') or (target.startswith('e') and target[1:].isdigit()):
+                ref = target if target.startswith('@') else f"@{target}"
+                elem = await browser_manager.get_element_by_ref(ref)
+                if elem:
+                    await elem.set_input_files(files)
+                    uploaded = True
+            
+            # 2. CSS 选择器
+            if not uploaded:
+                await page.set_input_files(target, files)
+                uploaded = True
+            
+            return [TextContent(type="text", text=f"Uploaded {len(files)} files to {target}")]
         
         # browser_close
         elif name == "browser_close":
